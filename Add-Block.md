@@ -3,7 +3,9 @@
 + [Code organization (folder)](#Code-organization-(folder))
 + [Adding Ore](#Adding-ore)
   + [Creating Block](#Creating-Block)
-+ [Helper](#Helper)
+  + [Create config for my block](#Create-config-for-my-block)
+  + [Adding the world generation](#Adding-the-world-generation)
+  + [Adding recipe and loottable](#Adding-recipe-and-loottable)
 
 ## Code organization (folder)
 
@@ -25,6 +27,8 @@
       + Config use for Enabling Nether Ore or not
     + `fr.alasdiablo.janoeo.config.OverworldConfig`
       + Config use for Enabling Overworld Ore or not
+    + `fr.alasdiablo.janoeo.config.FrequencyConfig`
+      + Config use for edit the world generation of each ore
 + `fr.alasdiablo.janoeo.world`
   + `fr.alasdiablo.janoeo.world.OreGenUtils`
     + Class use to handle ore generation
@@ -111,4 +115,89 @@ The config system work in 2 or 3 step (if you have a new type of ore you need 3 
 
 **Step one (only applicable only if you have a new type of ore):**
 
-TODO
+Add into `GlobalConfig` your ore type.
+
+**Step two:**
+
+In the ore type config add the current ore eneable/disable option.
+
+**Step three:**
+
+In the last step add into `FrequencyConfig` the parametre of your ore.
+
+### Adding the world generation
+
+**Create a feature**
+
+Create your feature with using `WorldGenerationHelper.ConfiguredFeatureHelper` and with using the `FrequencyConfig`.
+
+**Exemple of implemantion (End Diamond Ore):**
+
+```java
+WorldGenerationHelper.ConfiguredFeatureHelper.registerOreFeature(
+    Objects.requireNonNull(
+            EndOresBlocks.DIAMOND_END_ORE.getRegistryName()
+    ),
+    ExtenedFillerBlockType.END_STONE.get(),
+    EndOresBlocks.DIAMOND_END_ORE.getDefaultState(),
+    FREQUENCY_CONFIG.DIAMOND_THEEND_ORE_SIZE.get(),
+    FREQUENCY_CONFIG.DIAMOND_THEEND_ORE_COUNT.get(),
+    FREQUENCY_CONFIG.DIAMOND_THEEND_ORE_BOTTOM.get(),
+    FREQUENCY_CONFIG.DIAMOND_THEEND_ORE_TOP.get()
+);
+```
+
+**Create a world gen**
+
+When you have your feature you can add the world gen with using this feature and the `GlobalConfig` and the `'OreType'Config`
+
+**Exemple of implemantion (End Diamond Ore):**
+
+```java
+if (GLOBAL_CONFIG.END_ORE_GEN.get()) {
+    /* Other ore */
+    if (END_CONFIG.DIAMOND_END_ORE.get()) {
+        WorldGenerationHelper.addFeature(
+                biome,
+                WorldGenRegistries.CONFIGURED_FEATURE.getOrDefault(EndOresBlocks.DIAMOND_END_ORE.getRegistryName()),
+                GenerationStage.Decoration.UNDERGROUND_ORES
+        );
+    }
+    /* Other ore */
+}
+```
+
+### Adding recipe and loottable
+
+When you have finsh the create of your block and if this block is working on your test env you can add recipe and loottable.
+
+**Recipe:**
+
++ `CraftRecipes` Is use for craft block for exemple
+  + Exemple of implementation
+  ```java
+  ShapedRecipeBuilder.shapedRecipe(ModBlocks.RUBY_BLOCK)
+                .key('R', AllItems.Gems.RUBY)
+                .patternLine("RRR")
+                .patternLine("RRR")
+                .patternLine("RRR")
+                .addCriterion("has_ruby", hasItem(ModBlocks.RUBY_BLOCK))
+                .build(consumer);
+  ```
++ `SmeltingBlastingRecipes` Is use for Smelting ore (exemple: Iron End Ore to Iron Ingot)
+  + Exemple of implementation
+  ```java
+  this.registerSmeltingBlasting(EndOresBlocks.IRON_END_ORE, Items.IRON_INGOT, "has_end_iron_ore", consumer);
+  ```
+
+**Loot table:**
+
++ `ModBlockLootTable` Is use for loot table of block
+  + Exemple of implementation (Iron End Ore)
+  ```java
+  this.registerDropSelfLootTable(EndOresBlocks.IRON_END_ORE);
+  ```
+  + Exemple of implementation (Diamond End Ore)
+  ```java
+  this.registerLootTable(EndOresBlocks.DIAMOND_END_ORE, Provider.DIAMOND_LOOT_PROVIDER);
+  ```
